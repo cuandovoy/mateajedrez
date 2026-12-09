@@ -28,7 +28,7 @@ import type { BillerConfig, CheckoutBillerState } from '@/types/biller'
 import { BranchInventory, Customer } from '@/types/aliases'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeft, Banknote, CheckCircle2, ChevronDown, CreditCard, Landmark, Store, Truck } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useForm, type Resolver } from 'react-hook-form'
 import { GoogleReCaptchaProvider, useGoogleReCaptcha } from 'react-google-recaptcha-v3'
 import { Link, useNavigate } from 'react-router-dom'
@@ -46,6 +46,79 @@ interface FulfillmentBranchCandidate {
   id: string
   name: string | null
   code: string | null
+}
+
+interface CouponSectionProps {
+  isOpen: boolean
+  onOpen: () => void
+  onClose: () => void
+  canClose: boolean
+  couponCode: string
+  couponLoading: boolean
+  couponError: string | null
+  couponSuccess: string | null
+  coversTotal: boolean
+  onCodeChange: (value: string) => void
+  onApply: () => void
+}
+
+// El resumen se renderiza dos veces (mobile y desktop): los ids salen de useId para no duplicarse.
+function CouponSection({
+  isOpen, onOpen, onClose, canClose, couponCode, couponLoading, couponError, couponSuccess, coversTotal, onCodeChange, onApply,
+}: CouponSectionProps) {
+  const uid = useId()
+  const formId = `${uid}-coupon-form`
+  const inputId = `${uid}-coupon`
+  return (
+    <>
+      <button
+        type="button"
+        onClick={isOpen ? (canClose ? onClose : undefined) : onOpen}
+        aria-expanded={isOpen}
+        aria-controls={formId}
+        className="text-sm font-medium text-brand-cuero underline underline-offset-4 hover:text-brand-cuero-oscuro focus-ring rounded"
+      >
+        ¿Tenés un cupón?
+      </button>
+      {isOpen && (
+        <form
+          id={formId}
+          onSubmit={(event) => {
+            event.preventDefault()
+            onApply()
+          }}
+          className="space-y-2 rounded-lg border border-brand-line bg-brand-crema p-3"
+        >
+          <div>
+            <label htmlFor={inputId} className="block text-xs font-semibold uppercase tracking-wide text-brand-tinta mb-1.5">
+              Cupón de descuento
+            </label>
+            <div className="flex gap-2">
+              <Input
+                id={inputId}
+                value={couponCode}
+                onChange={(event) => onCodeChange(event.target.value)}
+                placeholder="INGRESÁ TU CÓDIGO"
+                autoComplete="off"
+                spellCheck={false}
+                className="uppercase"
+              />
+              <Button type="submit" variant="outline" disabled={couponLoading} className="shrink-0">
+                {couponLoading ? 'Validando...' : 'Aplicar'}
+              </Button>
+            </div>
+          </div>
+          {couponError && <p className="text-sm text-red-600">{couponError}</p>}
+          {couponSuccess && <p className="text-sm text-emerald-700">{couponSuccess}</p>}
+          {coversTotal && (
+            <p className="text-xs text-emerald-700">
+              El cupón cubre el total de la orden. No necesitás pagar con Mercado Pago.
+            </p>
+          )}
+        </form>
+      )}
+    </>
+  )
 }
 
 function CheckoutInner() {
@@ -70,6 +143,7 @@ function CheckoutInner() {
   const [couponLoading, setCouponLoading] = useState(false)
   const [couponError, setCouponError] = useState<string | null>(null)
   const [couponSuccess, setCouponSuccess] = useState<string | null>(null)
+  const [couponOpen, setCouponOpen] = useState(false)
   const [billerConfig, setBillerConfig] = useState<BillerConfig | null>(null)
   const [billerState, setBillerState] = useState<CheckoutBillerState>({
     emitirCFE: false,
@@ -216,6 +290,8 @@ function CheckoutInner() {
   })
   const surchargeAmount = surchargePercent > 0 ? surchargedPricing.surchargeAmount : 0
   const displayTotal = surchargePercent > 0 ? surchargedPricing.total : finalTotal
+  const showCouponForm = couponOpen || appliedCoupon !== null || couponError !== null
+  const selectedPaymentName = paymentMethods.find((m) => m.key === paymentMethod)?.name ?? null
 
   const fetchValidatedCoupon = async (normalizedCode: string): Promise<StoreCoupon | null> => {
     const rpcAttempts = [
@@ -923,6 +999,10 @@ function CheckoutInner() {
                       <span>-{formatPrice(discountTotal, settings)}</span>
                     </div>
                   )}
+                  <div className="flex justify-between text-brand-muted">
+                    <span>{isPickup ? 'Retiro en local' : 'Envío'}</span>
+                    <span>{isPickup ? 'Sin costo' : 'Se paga al recibir'}</span>
+                  </div>
                   {surchargeAmount > 0 && (
                     <div className="flex justify-between text-brand-muted">
                       <span>Recargo Mercado Pago ({surchargePercent}%)</span>
@@ -930,58 +1010,27 @@ function CheckoutInner() {
                     </div>
                   )}
                   <div className="flex justify-between font-heading text-lg font-semibold pt-2 border-t border-dashed border-brand-line">
-                    <span>Total</span>
+                    <span>A pagar hoy</span>
                     <span>{formatPrice(displayTotal, settings)}</span>
                   </div>
                 </div>
-                <form
-                  onSubmit={(event) => {
-                    event.preventDefault()
-                    void handleApplyCoupon()
+                <CouponSection
+                  isOpen={showCouponForm}
+                  onOpen={() => setCouponOpen(true)}
+                  onClose={() => setCouponOpen(false)}
+                  canClose={appliedCoupon === null && couponError === null}
+                  couponCode={couponCode}
+                  couponLoading={couponLoading}
+                  couponError={couponError}
+                  couponSuccess={couponSuccess}
+                  coversTotal={finalTotal === 0 && discountTotal > 0}
+                  onCodeChange={(value) => {
+                    setCouponCode(value)
+                    setCouponError(null)
+                    setCouponSuccess(null)
                   }}
-                  className="space-y-2 rounded-lg border border-brand-line bg-brand-crema p-3"
-                >
-                  <div>
-                    <label htmlFor="checkout-coupon" className="block text-xs font-semibold uppercase tracking-wide text-brand-tinta mb-1.5">
-                      Cupón de descuento
-                    </label>
-                    <div className="flex gap-2">
-                      <Input
-                        id="checkout-coupon"
-                        aria-label="Cupón de descuento"
-                        value={couponCode}
-                        onChange={(event) => {
-                          setCouponCode(event.target.value)
-                          setCouponError(null)
-                          setCouponSuccess(null)
-                        }}
-                        placeholder="INGRESÁ TU CÓDIGO"
-                        autoComplete="off"
-                        spellCheck={false}
-                        className="uppercase"
-                      />
-                      <Button
-                        type="submit"
-                        variant="outline"
-                        disabled={couponLoading}
-                        className="shrink-0"
-                      >
-                        {couponLoading ? 'Validando...' : 'Aplicar'}
-                      </Button>
-                    </div>
-                  </div>
-                  {couponError && (
-                    <p className="text-sm text-red-600">{couponError}</p>
-                  )}
-                  {couponSuccess && (
-                    <p className="text-sm text-emerald-700">{couponSuccess}</p>
-                  )}
-                  {finalTotal === 0 && discountTotal > 0 && (
-                    <p className="text-xs text-emerald-700">
-                      El cupón cubre el total de la orden. No necesitás pagar con Mercado Pago.
-                    </p>
-                  )}
-                </form>
+                  onApply={() => void handleApplyCoupon()}
+                />
               </div>
     </>
   )
@@ -1048,8 +1097,11 @@ function CheckoutInner() {
                 </span>
               </span>
               <span className="flex items-center gap-2">
-                <span className="font-heading text-base font-semibold text-brand-tinta">
-                  {formatPrice(displayTotal, settings)}
+                <span className="flex flex-col items-end">
+                  <span className="text-xs text-brand-muted">A pagar hoy</span>
+                  <span className="font-heading text-base font-semibold text-brand-tinta">
+                    {formatPrice(displayTotal, settings)}
+                  </span>
                 </span>
                 <ChevronDown className="h-5 w-5 text-brand-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
               </span>
@@ -1363,13 +1415,37 @@ function CheckoutInner() {
                   />
                 )}
 
+                <div
+                  className="mt-6 space-y-1 rounded-md border border-brand-line bg-brand-crema px-4 py-3 text-sm text-brand-tinta"
+                >
+                  <p>
+                    <span className="text-brand-muted">Entrega: </span>
+                    {isPickup ? 'Retiro en local, sin costo' : 'Envío, se paga al recibir'}
+                  </p>
+                  {selectedPaymentName && (
+                    <p>
+                      <span className="text-brand-muted">Pago: </span>
+                      {selectedPaymentName}
+                    </p>
+                  )}
+                  {surchargeAmount > 0 && (
+                    <p>
+                      <span className="text-brand-muted">Recargo Mercado Pago ({surchargePercent}%): </span>
+                      +{formatPrice(surchargeAmount, settings)}
+                    </p>
+                  )}
+                  <p aria-live="polite" aria-atomic="true" className="font-heading font-semibold">
+                    <span className="font-normal text-brand-muted">A pagar hoy: </span>
+                    {formatPrice(displayTotal, settings)}
+                  </p>
+                </div>
                 <Button
                   type="submit"
-                  className="w-full mt-6 min-h-[48px]"
+                  className="w-full mt-3 min-h-[48px]"
                   disabled={loading}
                   isLoading={loading}
                 >
-                  {loading ? 'Procesando...' : 'Confirmar Orden'}
+                  {loading ? 'Procesando...' : `Confirmar pedido · ${formatPrice(displayTotal, settings)}`}
                 </Button>
                 <p className="text-sm text-brand-muted text-center leading-relaxed">
                   Al realizar tu pedido aceptás nuestros{' '}
