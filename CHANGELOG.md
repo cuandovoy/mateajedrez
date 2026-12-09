@@ -4,6 +4,13 @@ Registro de cambios realizados por Claude Code. Entradas en orden descendente.
 
 ---
 
+## 2026-12-09 — Claridad de total y envío en carrito/checkout (auditoría UX)
+
+- **Archivos modificados:** `src/pages/{Cart,Checkout,ProductDetail,Products,CategoryProducts}.tsx`, `src/components/filters/PriceRangeInputs.tsx`, `src/lib/stockLabel.ts`, `src/lib/stockLabel.test.ts`, `src/store/cartStore.ts`
+- **Qué cambió:** el envío no se cobra online (se paga a la agencia al recibir; retiro gratis), así que el carrito y el checkout lo dicen explícito y el total pasa a "A pagar hoy". El botón final muestra "Confirmar pedido · $X" con un resumen (entrega, pago, recargo MP, total) encima. El cupón queda detrás de "¿Tenés un cupón?" (se abre solo si hay cupón aplicado o error). Stock con singular correcto ("Última unidad", sin selector de cantidad con 1 unidad; "Solo queda 1 unidad disponible" en el carrito). Filtros de precio con "Desde"/"Hasta", aria-label y prefijo "$", compartidos entre Productos y Categoría. Sin cambios de backend.
+- **Segundo lote (solo presentación):** `src/pages/Cart.tsx` y `VariantSelector.tsx` usan `getAvailableStockLabel` ("Última unidad" / "N unidades disponibles"). Home: microtexto bajo "Ver mates" con retiro y envío (constantes de `storeLocation`). Barra fija mobile de la ficha ahora muestra también el nombre (truncado). Nuevo `src/lib/personalization.ts` (+ test) y CTA "Consultar por un grabado" en la ficha de productos cuyas categorías empiezan con "Personalizado" (WhatsApp con mensaje prellenado). Atajo "Listos para entregar" no hecho: no hay categoría/ruta verificable.
+- **Tercer lote (revisión de auditoría):** `ProductDetail.tsx` renderiza la barra fija mobile y el lightbox con `createPortal` a `document.body` (el `transform` residual de `animate-fade-in-up` en `<main>` los anclaba al `main` y no al viewport); `Cart.tsx` pasa "A pagar hoy" a "Total de productos" con aviso "Mercado Pago suma un 10% al pagar."; `Checkout.tsx` extrae `CouponSection` (ids únicos con `useId`, toggle `aria-expanded` real que abre y cierra también en desktop) y limita el `aria-live` del resumen final a la línea del total; tests nuevos en `personalization.test.ts` y `stockLabel.test.ts`.
+
 ## 2026-11-25 — Mejoras de UX de compra en la tienda
 
 - **Archivos modificados:** `src/store/cartPeekStore.ts`, `src/store/layoutStore.ts`, `src/store/cartStore.ts`, `src/store/toastStore.ts`, `src/components/ui/Toast.tsx`, `src/components/layout/{PublicStoreHeader,ToastContainer,WhatsappFloatingButton}.tsx`, `src/components/features/{ProductCard,PurchaseReassurance}.tsx`, `src/hooks/useTransientFlag.ts`, `src/pages/{ProductDetail,Cart,Checkout,OrderConfirmation}.tsx`, `src/lib/{checkoutDraft,checkoutDraft.test,storeLocation}.ts`, `src/index.css`

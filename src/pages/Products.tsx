@@ -2,6 +2,7 @@ import { ProductCard } from '@/components/features/ProductCard'
 import { Skeleton, SkeletonProductCard } from '@/components/ui/Skeleton'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Button } from '@/components/ui/Button'
+import { PriceRangeInputs } from '@/components/filters/PriceRangeInputs'
 import { useCurrentOrganization } from '@/hooks/useCurrentOrganization'
 import { usePublicCategories } from '@/hooks/usePublicCategories'
 import { useFilteredProducts } from '@/hooks/usePublicProducts'
@@ -224,21 +225,7 @@ export function Products() {
 
         {/* Price range */}
         <div className="flex items-center gap-2 w-full md:w-auto md:ml-auto">
-          <input
-            type="number"
-            placeholder="Precio mín."
-            value={priceRange.min}
-            onChange={(e) => setPriceRange({ ...priceRange, min: e.target.value })}
-            className="flex-1 min-w-0 md:flex-none md:w-28 h-10 px-3 border border-brand-line rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-brand-cuero focus:border-brand-cuero bg-white"
-          />
-          <span className="text-brand-muted text-sm">—</span>
-          <input
-            type="number"
-            placeholder="Precio máx."
-            value={priceRange.max}
-            onChange={(e) => setPriceRange({ ...priceRange, max: e.target.value })}
-            className="flex-1 min-w-0 md:flex-none md:w-28 h-10 px-3 border border-brand-line rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-brand-cuero focus:border-brand-cuero bg-white"
-          />
+          <PriceRangeInputs value={priceRange} onChange={setPriceRange} />
           {hasActiveFilters && (
             <button
               onClick={clearFilters}

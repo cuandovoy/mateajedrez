@@ -8,8 +8,10 @@ import { useProductVariants } from '@/hooks/useProductVariants'
 import { useStoreProduct } from '@/hooks/usePublicProducts'
 import { capitalizeFirst, formatPrice, hasActiveDiscount, getEffectivePrice, normalizeLineBreaks } from '@/lib/utils'
 import { getProductStock } from '@/lib/stock'
+import { getAvailableStockLabel } from '@/lib/stockLabel'
 import { buildImageUrls, resolveVariantImage } from '@/lib/productGallery'
 import { absoluteUrl } from '@/lib/siteUrl'
+import { buildEngravingInquiryMessage, isPersonalizedCategoryName } from '@/lib/personalization'
 import { buildProductJsonLd, buildBreadcrumbJsonLd } from '@/lib/jsonLd'
 import { useCartStore } from '@/store/cartStore'
 import { useToastStore } from '@/store/toastStore'
@@ -17,6 +19,7 @@ import { useLayoutStore } from '@/store/layoutStore'
 import type { Product, ProductImage } from '@/types'
 import { ArrowLeft, Check, ShoppingCart, ChevronLeft, ChevronRight, MessageCircle, Share2, X, ZoomIn } from 'lucide-react'
 import { useEffect, useState, useRef, useCallback } from 'react'
+import { createPortal } from 'react-dom'
 import { Helmet } from 'react-helmet-async'
 import { useDialogFocus } from '@/hooks/useDialogFocus'
 import { useTransientFlag } from '@/hooks/useTransientFlag'
@@ -324,10 +327,16 @@ export function ProductDetail() {
   const isOutOfStock = hasActiveVariants && !selectedVariantId
     ? allVariantsUnavailable
     : currentStock !== null && currentStock <= 0
+  const isSingleUnit = currentStock === 1 && !(hasActiveVariants && !selectedVariantId)
   const requiresInquiry = !!product.requires_availability_check
   const whatsappHref = settings.store_whatsapp_number
     ? `https://wa.me/${settings.store_whatsapp_number.replace(/\D/g, '')}?text=${encodeURIComponent(
         `Hola! Quiero consultar sobre la disponibilidad de "${product.name}" (${window.location.href})`
+      )}`
+    : null
+  const engravingHref = settings.store_whatsapp_number && isPersonalizedCategoryName(product.category?.name)
+    ? `https://wa.me/${settings.store_whatsapp_number.replace(/\D/g, '')}?text=${encodeURIComponent(
+        buildEngravingInquiryMessage(product.name, window.location.href)
       )}`
     : null
 
@@ -615,7 +624,7 @@ export function ProductDetail() {
                 )}
 
                 {/* Lightbox — reusa handlePreviousImage/handleNextImage de la galería */}
-                {isLightboxOpen && (
+                {isLightboxOpen && createPortal(
                   <div
                     ref={lightboxRef}
                     role="dialog"
@@ -669,7 +678,8 @@ export function ProductDetail() {
                         </>
                       )}
                     </div>
-                  </div>
+                  </div>,
+                  document.body
                 )}
               </div>
             )
@@ -756,37 +766,36 @@ export function ProductDetail() {
             {!requiresInquiry && !isOutOfStock && (
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mb-4">
                 <span className="brand-eyebrow !text-brand-muted">Cantidad</span>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                    disabled={quantity <= 1 || (hasActiveVariants && !selectedVariantId)}
-                    className="h-9 w-9 rounded-full border border-brand-line flex items-center justify-center text-brand-tinta hover:border-brand-cuero disabled:opacity-40 disabled:pointer-events-none transition-colors text-lg font-light"
-                  >
-                    −
-                  </button>
-                  <span className="w-10 text-center font-semibold text-lg">{quantity}</span>
-                  <button
-                    onClick={() => {
-                      const maxStock = selectedVariantId ? (variantStock ?? 0) : (productStock ?? 0)
-                      setQuantity(Math.min(maxStock, quantity + 1))
-                    }}
-                    disabled={
-                      (hasActiveVariants && !selectedVariantId) ||
-                      quantity >= (selectedVariantId ? (variantStock ?? 0) : (productStock ?? 0))
-                    }
-                    className="h-9 w-9 rounded-full border border-brand-line flex items-center justify-center text-brand-tinta hover:border-brand-cuero disabled:opacity-40 disabled:pointer-events-none transition-colors text-lg font-light"
-                  >
-                    +
-                  </button>
-                </div>
-                <span className="text-sm text-brand-muted ml-auto">
+                {!isSingleUnit && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                      disabled={quantity <= 1 || (hasActiveVariants && !selectedVariantId)}
+                      className="h-9 w-9 rounded-full border border-brand-line flex items-center justify-center text-brand-tinta hover:border-brand-cuero disabled:opacity-40 disabled:pointer-events-none transition-colors text-lg font-light"
+                    >
+                      −
+                    </button>
+                    <span className="w-10 text-center font-semibold text-lg">{quantity}</span>
+                    <button
+                      onClick={() => {
+                        setQuantity(Math.min(currentStock ?? 0, quantity + 1))
+                      }}
+                      disabled={
+                        (hasActiveVariants && !selectedVariantId) ||
+                        quantity >= (currentStock ?? 0)
+                      }
+                      className="h-9 w-9 rounded-full border border-brand-line flex items-center justify-center text-brand-tinta hover:border-brand-cuero disabled:opacity-40 disabled:pointer-events-none transition-colors text-lg font-light"
+                    >
+                      +
+                    </button>
+                  </div>
+                )}
+                <span className={`text-sm text-brand-muted ${isSingleUnit ? '' : 'ml-auto'}`}>
                   {hasActiveVariants && !selectedVariantId
                     ? 'Seleccioná una variante'
-                    : `${selectedVariantId
-                        ? (variantStock !== null ? variantStock : '…')
-                        : (productStock !== null ? productStock : '…')
-                      } ${selectedVariant?.unit || product.unit || 'unidades'} disponibles`
-                  }
+                    : currentStock === null
+                      ? '…'
+                      : getAvailableStockLabel(currentStock, selectedVariant?.unit || product.unit)}
                 </span>
               </div>
             )}
@@ -794,20 +803,38 @@ export function ProductDetail() {
               <p className="text-sm text-brand-muted mb-4">Este producto no tiene stock disponible.</p>
             )}
             <div ref={setCtaNode}>{renderPrimaryCta(true)}</div>
+            {engravingHref && (
+              <div className="mt-3">
+                <a
+                  href={engravingHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full h-12 inline-flex items-center justify-center gap-2 rounded-md border border-brand-cuero bg-transparent font-heading text-sm font-semibold uppercase tracking-[0.14em] text-brand-cuero transition-colors hover:bg-brand-crema focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-cuero focus-visible:ring-offset-2"
+                >
+                  <MessageCircle className="h-5 w-5" aria-hidden="true" />
+                  Consultar por un grabado
+                </a>
+                <p className="mt-2 text-sm text-brand-muted">Te confirmamos plazos y opciones por WhatsApp.</p>
+              </div>
+            )}
             <PurchaseReassurance />
           </div>
         </div>
       </div>
 
-      {showStickyBar && (
+      {showStickyBar && createPortal(
         <div className="fixed inset-x-0 bottom-0 z-40 md:hidden border-t border-brand-line bg-brand-bg px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           <div className="mx-auto flex max-w-xl items-center gap-4">
-            <p className="font-heading text-xl font-semibold tabular-nums text-brand-cuero">
-              {formatPrice(displayPrice, settings)}
-            </p>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs text-brand-muted">{capitalizeFirst(product.name)}</p>
+              <p className="font-heading text-xl font-semibold tabular-nums text-brand-cuero">
+                {formatPrice(displayPrice, settings)}
+              </p>
+            </div>
             {stickyCta}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Productos relacionados */}

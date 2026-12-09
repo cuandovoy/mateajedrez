@@ -3,6 +3,7 @@ import { useOrgSettings } from '@/hooks/useOrgSettings'
 import { useProductVariants } from '@/hooks/useProductVariants'
 import { cn, formatPrice, getEffectivePrice, translateAttributeLabel } from '@/lib/utils'
 import { getProductStock } from '@/lib/stock'
+import { getAvailableStockLabel } from '@/lib/stockLabel'
 import { Skeleton } from '@/components/ui/Skeleton'
 import type { ProductVariant, Product } from '@/types'
 
@@ -257,14 +258,14 @@ export function VariantSelector({ product, selectedVariantId, onVariantChange, o
             </span>
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-sm font-medium text-brand-muted">Stock disponible:</span>
+            <span className="text-sm font-medium text-brand-muted">Stock:</span>
             <span
               className={cn(
                 'text-sm font-semibold',
                 displayStock !== null && displayStock > 0 ? 'text-[#46602B]' : 'text-red-600'
               )}
             >
-              {displayStock !== null ? displayStock : 'Cargando...'} {selectedVariant.unit || product.unit || 'unidad'}
+              {displayStock !== null ? getAvailableStockLabel(displayStock, selectedVariant.unit || product.unit) : 'Cargando...'}
             </span>
           </div>
           {selectedVariant.name && (

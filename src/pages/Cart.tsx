@@ -11,6 +11,7 @@ import { blockedReasonMessage } from '@/lib/cartGuard'
 import { useToastStore } from '@/store/toastStore'
 import { capitalizeFirst, cn, formatPrice, getProductImageUrl, hasActiveDiscount, getEffectivePrice } from '@/lib/utils'
 import { getProductStock } from '@/lib/stock'
+import { getAvailableStockLabel } from '@/lib/stockLabel'
 import { useAuthStore } from '@/store/authStore'
 import { useCartStore } from '@/store/cartStore'
 import { usePublicStore } from '@/contexts/PublicStoreContext'
@@ -378,7 +379,7 @@ function CartContent() {
                         )}
                         {itemStocks[item.id] !== undefined && itemStocks[item.id] > 0 && (
                           <p className="text-xs text-brand-muted mt-1">
-                            Stock disponible: {itemStocks[item.id]} {item.variant?.unit || item.product.unit || 'unidad'}
+                            {getAvailableStockLabel(itemStocks[item.id], item.variant?.unit || item.product.unit)}
                           </p>
                         )}
                       </div>
@@ -447,15 +448,16 @@ function CartContent() {
               <div>
                 <div className="flex justify-between gap-4">
                   <span className="text-brand-muted">Envío</span>
-                  <span className="text-right text-sm text-brand-muted">Se calcula en el siguiente paso</span>
+                  <span className="text-right text-sm text-brand-muted">Se paga al recibir</span>
                 </div>
-                <p className="mt-1 text-xs text-brand-muted">Retiro en local: {PICKUP_HINT}.</p>
+                <p className="mt-1 text-xs text-brand-muted">Lo cobra la agencia de envíos. Retiro en local: {PICKUP_HINT}.</p>
               </div>
               <div className="border-t pt-4">
                 <div className="flex justify-between font-heading text-lg font-semibold">
-                  <span>Total</span>
+                  <span>Total de productos</span>
                   <span>{formatPrice(getTotal(), settings)}</span>
                 </div>
+                <p className="mt-1 text-xs text-brand-muted">Mercado Pago suma un 10% al pagar.</p>
               </div>
               {blockedItems.length > 0 && (
                 <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-lg">
@@ -476,7 +478,7 @@ function CartContent() {
                 onClick={handleCheckout}
                 disabled={Object.keys(stockWarnings).length > 0 || blockedItems.length > 0}
               >
-                Proceder al Pago
+                Continuar a datos y pago
               </Button>
               <Link
                 to="/products"

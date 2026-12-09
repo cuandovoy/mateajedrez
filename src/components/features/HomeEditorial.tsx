@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
-import { buildWhatsappUrl } from '@/lib/storeLocation'
+import { PICKUP_HINT, SHIPPING_HINT, buildWhatsappUrl } from '@/lib/storeLocation'
 import { cn } from '@/lib/utils'
 
 interface HomePhotoProps {
@@ -150,6 +150,9 @@ export function HomePhotoHero() {
           <Link to="/products" className="mt-6 inline-flex min-h-12 items-center justify-center gap-5 bg-brand-cuero px-7 py-3 font-heading text-sm font-semibold text-brand-crema hover:bg-brand-cuero-oscuro transition-colors focus-ring md:mt-8">
             Ver mates <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
+          <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-brand-muted md:mx-0">
+            Retiro: {PICKUP_HINT} · Envíos: {SHIPPING_HINT.charAt(0).toLowerCase() + SHIPPING_HINT.slice(1)}
+          </p>
         </div>
         <div className="mx-auto w-full max-w-sm md:col-start-2 md:row-start-1 md:row-span-2 md:mr-0 md:max-w-[85%] md:self-center">
           <HeroSlideshow />

@@ -1,6 +1,7 @@
 import { getEffectivePrice } from '@/lib/utils'
 import { supabase } from '@/lib/supabase'
 import { getProductStock } from '@/lib/stock'
+import { getLimitedStockMessage } from '@/lib/stockLabel'
 import { isProductPurchasableInStore } from '@/lib/cartGuard'
 import type { CartItem, CartItemWithProduct, Product, ProductVariant } from '@/types'
 import { PostgrestError } from '@supabase/supabase-js'
@@ -326,7 +327,7 @@ export const useCartStore = create<CartState>((set, get) => ({
           throw new CartToastedError('Insufficient stock')
         } else {
           useToastStore.getState().show(
-            `Solo hay ${available} unidades disponibles de "${productName}"`,
+            getLimitedStockMessage(available, productName),
             'error'
           )
           throw new CartToastedError('Insufficient stock')
