@@ -5,6 +5,15 @@ Prioridades: 🔴 crítico · 🟠 alta · 🟡 media · 🟢 baja
 
 ---
 
+## Auditoría UX (2026-12-09)
+
+- 🟡 `TerminosCondiciones.tsx:90` todavía tiene "[COMPLETAR: costo de envío...]" — actualizar con el texto "se paga al recibir a la agencia de envíos" cuando el dueño confirme la redacción
+- 🟢 Atajo en home "Listos para entregar" — solo se agregó el microtexto de retiro/envío; el link a "disponibles" quedó pendiente: no existe categoría/ruta verificable de productos en stock
+- 🟢 Botón "Filtrar" en mobile con contador de filtros activos — descartado: viola la regla de filtros siempre visibles (chips)
+- 🟢 `Checkout.tsx`: `summaryContent` se renderiza dos veces (mobile y desktop) — ids del cupón ya resueltos con `useId()` en `CouponSection`; queda el doble render como deuda
+- 🟡 `animate-fade-in-up` en `<main>` de `PublicStoreLayout.tsx:51` (y wrapper en `Cart.tsx:243`) deja un `transform` residual que convierte a `main` en containing block de todo `position: fixed` hijo. ProductDetail se resolvió con portal; revisar otros `fixed` dentro de páginas o usar `animation-fill-mode: backwards`
+- 🟡 Recargar `/cart` justo después de "Agregar al carrito" mostró el carrito vacío una vez (no reproducible al segundo intento) — posible carrera entre persistencia del carrito y reload — `src/store/cartStore.ts`
+
 ## Web quality batch 1 (2026-11-24)
 
 - 🟠 CSP: agregar `Content-Security-Policy-Report-Only` en `nginx.conf` (orígenes: Google Fonts, Supabase, reCAPTCHA, axiostock.com), revisar violaciones unos días y recién ahí pasar a enforce — nginx.conf
@@ -65,6 +74,8 @@ Prioridades: 🔴 crítico · 🟠 alta · 🟡 media · 🟢 baja
 
 ### ✅ Completado
 
+- ✅ 2026-12-09 — Barra de compra fija mobile en la ficha de producto (ya existía; se agregó el nombre truncado).
+- ✅ 2026-12-09 — CTA "Consultar por un grabado" en la ficha de productos con categoría "Personalizado…" (`src/lib/personalization.ts`).
 - ✅ 2026-07-25 — **Política de Privacidad reescrita + Términos y Condiciones creados + links en footer.** `PoliticaPrivacidad.tsx` ya no describe a Axiostock como SaaS (Supabase/Biller/CFE del proveedor) — ahora es el contenido real de Ruemia como tienda. `TerminosCondiciones.tsx` es nuevo (no existía ninguna página de términos), con ruta `/legal/terminos` en `App.tsx`. El footer (`Footer.tsx`) no linkeaba a ninguna página legal — bug ya trackeado más abajo en "Auditoría storefront público" — corregido agregando ambos links en la barra inferior. `Checkout.tsx` ahora referencia ambos documentos en el texto de aceptación (antes solo privacidad). El número de WhatsApp (`+598 98 839 561`) se tomó real de `VITE_WHATSAPP_SALES_NUMBER` en `.env`, no es placeholder. Queda pendiente completar los datos reales del titular — ver 🟠 Alta arriba.
 - ✅ 2026-07-19 — `src/components/ui/ActionsMenu.tsx` (huérfano, cero import sites) borrado junto con `Tabs.tsx`/`Dropdown.tsx`/`ProductListItem.tsx`.
 - ✅ 2026-07-19 — `public/logo2.png`, `public/logo3.png`, `public/logo.svg` borrados — solo quedaban referenciados en `PWA_SETUP.md` (doc desactualizada), cero uso en código tras el rebrand.
