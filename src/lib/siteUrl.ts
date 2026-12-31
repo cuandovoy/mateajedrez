@@ -7,9 +7,8 @@ export const DEFAULT_SITE_URL = 'https://mateajedrez.uy'
  * inicial a `path` si falta.
  *
  * Lógica pura (sin leer variables de entorno) — la usan tanto componentes
- * React (canonical/og:url) como el script Node de generación del sitemap
- * (`scripts/generate-sitemap.ts`), que corre fuera de Vite y no tiene acceso
- * a `import.meta.env`.
+ * React (canonical/og:url) como la edge function `mateajedrez-sitemap`
+ * (que corre fuera de Vite y no tiene acceso a `import.meta.env`).
  */
 export function buildAbsoluteUrl(path: string, baseUrl: string = DEFAULT_SITE_URL): string {
   const trimmedBase = (baseUrl ?? '').trim().replace(/\/+$/, '')
@@ -29,9 +28,9 @@ export function buildAbsoluteUrl(path: string, baseUrl: string = DEFAULT_SITE_UR
  * reconoce ese patrón textual exacto — envolver `import.meta` en un cast
  * (`(import.meta as unknown as {...}).env`) rompe esa detección y la lectura
  * queda congelada en `undefined` para siempre, aunque el valor real cambie.
- * Este acceso directo también es seguro fuera de Vite (Node puro, usado por
- * `scripts/generate-sitemap.ts`), porque ahí `import.meta.env` es
- * simplemente `undefined` y el `?.` corta la cadena sin tirar.
+ * Este acceso directo también es seguro fuera de Vite (Node puro, como la edge
+ * function `mateajedrez-sitemap` y el plugin `vite-plugins/sitemap.ts`),
+ * porque ahí `import.meta.env` es simplemente `undefined` y el `?.` corta la cadena sin tirar.
  */
 export function getSiteUrl(): string {
   const raw = import.meta.env?.VITE_SITE_URL
