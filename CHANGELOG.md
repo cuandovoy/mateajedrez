@@ -4,6 +4,12 @@ Registro de cambios realizados por Claude Code. Entradas en orden descendente.
 
 ---
 
+## 2026-12-31 — Sitemap dinámico vía edge function mateajedrez-sitemap
+
+- **Archivos modificados:** `supabase/functions/mateajedrez-sitemap/{index,sitemap,sitemap.test}.ts` (nuevos), `supabase/config.toml`, `vite-plugins/sitemap.ts` (+ test, nuevos), `vite.config.ts`, `vitest.config.ts`, `tsconfig.node.json`, `public/robots.txt`, `package.json`. Eliminados: `scripts/generate-sitemap.ts`, `src/lib/sitemapBuilder.ts` (+ test).
+- **Qué cambió:** el sitemap ya no se genera en `prebuild` con la anon key. La edge function pública `mateajedrez-sitemap` (solo lectura, service role, org fija `mate-ajedrez`, dominio desde `organizations.custom_domain`) arma el XML en request-time; un plugin de Vite (`closeBundle`, solo build) lo descarga y escribe `dist/sitemap.xml` (timeout 15s). Si falla, solo hay warning y queda `public/sitemap.xml` como fallback (se mantiene versionado). `robots.txt` suma grupos explícitos para crawlers de búsqueda e IA, repitiendo los Disallow. Requiere deploy manual de la función. Sin migración SQL.
+- **Revisión:** el plugin solo se registra si `VITE_STORE_SLUG === 'mate-ajedrez'` y el modo es `production` (el slug de `.env` se hereda en `--mode laboutique`, así que el slug solo no alcanza; `build:laboutique` no lo corre); el ref de `VITE_SUPABASE_URL` nunca lo pisa `supabase/.temp/project-ref` (solo fallback si la URL falta). Lógica fetch/validar/escribir extraída a `fetchAndWriteSitemap` con tests; comentarios de `src/lib/siteUrl.ts` y nota en `docs/seo-review-2026-10-13.md` actualizados.
+
 ## 2026-12-09 — Claridad de total y envío en carrito/checkout (auditoría UX)
 
 - **Archivos modificados:** `src/pages/{Cart,Checkout,ProductDetail,Products,CategoryProducts}.tsx`, `src/components/filters/PriceRangeInputs.tsx`, `src/lib/stockLabel.ts`, `src/lib/stockLabel.test.ts`, `src/store/cartStore.ts`

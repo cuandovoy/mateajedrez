@@ -1,5 +1,7 @@
 # Revisión SEO — 13 de octubre de 2026
 
+> Nota (2026-12-31): el generador `scripts/generate-sitemap.ts` fue reemplazado por la edge function `mateajedrez-sitemap` + el plugin de build `vite-plugins/sitemap.ts`.
+
 ## Alcance
 
 Revisión del código y archivos locales. La herramienta web no pudo acceder a https://mateajedrez.uy ni a su sitemap: eso no demuestra que el sitio esté caído. No se verificaron el HTML renderizado en producción, Search Console, posiciones, tráfico ni Core Web Vitals. Las recomendaciones siguientes no están implementadas en esta entrega; el cambio aplicado es el texto solicitado en la sección `#nosotros`.
